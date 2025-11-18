@@ -189,13 +189,6 @@ else
     EXIST_REDIS_PLUS_PLUS=false
 fi
 
-# Find openssl
-if [ -f /usr/local/bin/openssl ] || [ -f /usr/lib/x86_64-linux-gnu/libssl.so ]; then
-    EXIST_OPENSSL=true
-else
-    EXIST_OPENSSL=false
-fi
-
 # Find libarchive
 if [ -f /usr/local/lib/libarchive.so ] || [ -f /usr/lib/libarchive.so ]; then
     EXIST_LIBARCHIVE=true
@@ -296,6 +289,13 @@ else
     EXIST_TASUPDATER2=false
 fi
 
+# Find tasmanager
+if [ -f /opt/laonpeople/tasmanager/bin/tasmanager ]; then
+    EXIST_TASMANAGER=true
+else
+    EXIST_TASMANAGER=false
+fi
+
 ## Set Default Value
 if [ $EXIST_CMAKE == true ]; then
     INSTALL_CMAKE=OFF
@@ -350,12 +350,6 @@ if [ $EXIST_REDIS_PLUS_PLUS == true ]; then
     INSTALL_REDIS_PLUS_PLUS=OFF
 else
     INSTALL_REDIS_PLUS_PLUS=ON
-fi
-
-if [ $EXIST_OPENSSL == true ]; then
-    INSTALL_OPENSSL=OFF
-else
-    INSTALL_OPENSSL=ON
 fi
 
 if [ $EXIST_LIBARCHIVE == true ]; then
@@ -438,6 +432,12 @@ else
     INSTALL_TASUPDATER2=ON
 fi
 
+if [ $EXIST_TASMANAGER == true ]; then
+    INSTALL_TASMANAGER=OFF
+else
+    INSTALL_TASMANAGER=ON
+fi
+
 # SELECT MENU
 SELECT_BOXS=$(whiptail \
   --title "Installing Libraries" \
@@ -454,7 +454,6 @@ SELECT_BOXS=$(whiptail \
   "odbccpp"     "odbc cpp wrapper"                         $INSTALL_ODBCCPP \
   "mariaDB"     "(system) MariaDB server"                  $INSTALL_MARIA \
   "redis++"     "(system) Redis client c++ library"        $INSTALL_REDIS_PLUS_PLUS \
-  "openssl"     "cryptography"                             $INSTALL_OPENSSL \
   "archive"     "(system) tar compression & decompression" $INSTALL_LIBARCHIVE \
   "websocketpp" "websocket communication"                  $INSTALL_WEBSOCKETPP \
   "mqtt"        "mqtt communication"                       $INSTALL_MQTT \
@@ -466,7 +465,8 @@ SELECT_BOXS=$(whiptail \
   "ffmpeg"      "image streaming"                          $INSTALL_FFMPEG \
   "opencv"      "image processing."                        $INSTALL_OPENCV \
   "darknet"     "yolo inference"                           $INSTALL_DARKNET \
-  "tasupdater2"  "tas updater2 application"                  $INSTALL_TASUPDATER2 3>&1 1>&2 2>&3)
+  "tasupdater2"  "tas updater2 application"                $INSTALL_TASUPDATER2 \
+  "tasmanager"  "tas manager application"                  $INSTALL_TASMANAGER 3>&1 1>&2 2>&3)
 
 # SET ON/OFF -> true/false
 INSTALL_CMAKE=false
@@ -478,7 +478,6 @@ INSTALL_ODBCCPP=false
 INSTALL_ODBC_MARIA=false
 INSTALL_MARIA=false
 INSTALL_REDIS_PLUS_PLUS=false
-INSTALL_OPENSSL=false
 INSTALL_LIBARCHIVE=false
 INSTALL_WEBSOCKETPP=false
 INSTALL_MQTT=false
@@ -491,6 +490,7 @@ INSTALL_OPENCV=false
 INSTALL_FFMPEG=false
 INSTALL_DARKNET=false
 INSTALL_TASUPDATER2=false
+INSTALL_TASMANAGER=false
 
 # GET MENU CHECK BOX
 for SELECT_BOX in $SELECT_BOXS; do
@@ -521,9 +521,6 @@ for SELECT_BOX in $SELECT_BOXS; do
          ;;
       "redis++")
          INSTALL_REDIS_PLUS_PLUS=true
-         ;;
-      "openssl")
-         INSTALL_OPENSSL=true
          ;;
       "archive")
          INSTALL_LIBARCHIVE=true
@@ -561,6 +558,9 @@ for SELECT_BOX in $SELECT_BOXS; do
       "tasupdater2")
          INSTALL_TASUPDATER2=true
          ;;
+      "tasmanager")
+         INSTALL_TASMANAGER=true
+         ;;
       *)
          echo "Unsupported item $CHOICE!" >&2
          exit 1
@@ -579,7 +579,6 @@ echo " maodbc           :    $EXIST_ODBC_MARIA, $INSTALL_ODBC_MARIA"
 echo " odbccpp          :    $EXIST_ODBCCPP, $INSTALL_ODBCCPP"
 echo " mariaDB          :    $EXIST_MARIA, $INSTALL_MARIA"
 echo " redis++          :    $EXIST_REDIS_PLUS_PLUS, $INSTALL_REDIS_PLUS_PLUS"
-echo " openssl          :    $EXIST_OPENSSL, $INSTALL_OPENSSL"
 echo " archive          :    $EXIST_LIBARCHIVE, $INSTALL_LIBARCHIVE"
 echo " websocketpp      :    $EXIST_WEBSOCKETPP, $INSTALL_WEBSOCKETPP"
 echo " mqtt             :    $EXIST_MQTT, $INSTALL_MQTT"
@@ -591,7 +590,8 @@ echo " trtversion       :    $EXIST_TENSORRT_VERSION, $INSTALL_TENSORRT_VERSION"
 echo " ffmpeg           :    $EXIST_FFMPEG, $INSTALL_FFMPEG"
 echo " opencv           :    $EXIST_OPENCV, $INSTALL_OPENCV"
 echo " darknet          :    $EXIST_DARKNET, $INSTALL_DARKNET"
-echo " tasupdater2       :    $EXIST_TASUPDATER2, $INSTALL_TASUPDATER2"
+echo " tasupdater2      :    $EXIST_TASUPDATER2, $INSTALL_TASUPDATER2"
+echo " tasmanager       :    $EXIST_TASMANAGER, $INSTALL_TASMANAGER"
 echo "=========================================="
 
 # APT RESET
@@ -603,12 +603,14 @@ if [ $ENABLE_APT_RESET == true ]; then
 fi
 
 # Install Common Package
+echo -e "deb http://archive.ubuntu.com/ubuntu focal universe" >> /etc/apt/sources.list
+sudo add-apt-repository ppa:rock-core/qt4 -y
 apt update -y
 apt upgrade -y
-apt install -y git gitk git-gui gedit vim pkg-config wget linux-image-generic build-essential unzip curl gcc g++ make apport net-tools lm-sensors gdb
+apt install -y git gedit vim pkg-config wget linux-image-generic build-essential unzip curl gcc g++ make apport net-tools lm-sensors gdb
 apt install -y run-one ntp ssh sshpass samba minicom iftop
 apt install -y libva-dev libvdpau-dev libgtk2.0-dev libgl1-mesa-glx libssl-dev libqt4-dev libjpeg-dev libtiff5-dev libpng-dev libgtk-3-dev
-apt install -y yasm nasm automake software-properties-common autoconf meson libdrm-dev libva-dev libtool vainfo libpciaccess-dev zlib1g-dev
+apt install -y yasm nasm automake-1.15 software-properties-common autoconf meson libdrm-dev libva-dev libtool vainfo libpciaccess-dev zlib1g-dev
 apt install -y gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
 
 if ! [ -d ${INSTALL_PREFIX_PARENT} ]; then
@@ -652,13 +654,15 @@ function GIT_INSTALL() {
       fi
 
       cd $REPO_NAME
+
       # unixODBC
-      if [ $REPO_NAME == "unixODBC-2.3.7" ]; then
-        chmod +x install_script.sh
-        ./install_script.sh
+      if [ $REPO_NAME == "unixodbc-2.3.7" ]; then
+         ./configure
+         make -j ${nporc}
+         make install
       fi
 
-      if ! [ $REPO_NAME == "unixODBC-2.3.7" ]; then
+      if ! [ $REPO_NAME == "unixodbc-2.3.7" ]; then
         chmod +x install.sh
         ./install.sh $INSTALL_PREFIX $ENABLE_GPU    #ffmpeg, opencv에서 ENABLE_GPU 옵션 사용
         if [ $? -eq 1 ]; then
@@ -673,20 +677,20 @@ function GIT_INSTALL() {
    fi
 }
 
-GIT_INSTALL $INSTALL_CMAKE "cmake-3.22.1"
+GIT_INSTALL $INSTALL_CMAKE "cmake-3.16.2"
 GIT_INSTALL $INSTALL_BOOST "boost-1.74.0"
 GIT_INSTALL $INSTALL_JSONCPP "jsoncpp"
-GIT_INSTALL $INSTALL_ODBC "unixODBC-2.3.7"
+GIT_INSTALL $INSTALL_ODBC "unixodbc-2.3.7"
 GIT_INSTALL $INSTALL_ODBCCPP "odbccpp"
 GIT_INSTALL $INSTALL_ODBC_MARIA "maodbc-3.1.10"
-GIT_INSTALL $INSTALL_MARIA "mariadb-10.6.18"
+GIT_INSTALL $INSTALL_MARIA "mariadb-10.5"
 GIT_INSTALL $INSTALL_REDIS_PLUS_PLUS "redis-plus-plus"
-GIT_INSTALL $INSTALL_OPENSSL "openssl-1.1.1"
 GIT_INSTALL $INSTALL_LIBARCHIVE "libarchive"
 GIT_INSTALL $INSTALL_WEBSOCKETPP "websocketpp"
 GIT_INSTALL $INSTALL_MQTT "paho.mqtt"
 GIT_INSTALL $INSTALL_ZIPPER "zipper"
 GIT_INSTALL $INSTALL_TASUPDATER2 "tasupdater2"
+GIT_INSTALL $INSTALL_TASMANAGER "tasmanager"
 
 # Install Yarn
 if [ $INSTALL_YARN == true ]; then
